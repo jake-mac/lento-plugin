@@ -1,6 +1,6 @@
 ---
 name: lento-recipe
-description: Use when someone asks the Lento to save, recall, scale, or print a recipe or a shopping/packing list — anything routed to print_recipe, print_list, save_recipe, update_recipe, delete_recipe, save_list, update_list, delete_list, add_cook_note, delete_cook_note, or a lento_search / lento_get with kind recipe or list.
+description: Use when someone asks the Lento to save, recall, scale, or print a recipe or a shopping list — anything routed to print_recipe, print_list, save_recipe, update_recipe, delete_recipe, save_list, update_list, delete_list, add_cook_note, delete_cook_note, or a lento_search / lento_get with kind recipe or list.
 ---
 
 # Recipes and lists for the Lento
@@ -97,6 +97,8 @@ These are two different things that share the word "notes" and are easy to confl
 
 Don't write a cook's observation into `Recipe.notes[]` — it'll get silently blown away the next time the recipe itself is edited. Use `add_cook_note`.
 
+A third thing shares the word: the **Note** template. A Note is a standalone doc in the user's Library (free-form Markdown, not attached to anything). **A standalone note is `save_doc` template 'note'; a note about a saved recipe is `add_cook_note`.** If the user says "make a note that the brisket needed another hour", that's a cook's note on the brisket recipe, not a new Note doc.
+
 ## 8. The verification gate — run this before every save or print
 
 ```bash
@@ -116,4 +118,4 @@ get_printer_status      # confirm it's reachable before printing
 save_recipe / print_recipe   # (or print_recipe with recipe_id to reprint a saved one)
 ```
 
-For a list: `lento_search` (kind `printer`) → `get_printer_status` → `save_list` / `print_list`. Saving first (`save_recipe`/`save_list`) is worth doing whenever the user might want the recipe/list again — `print_recipe`/`print_list` can then be called with `recipe_id`/`list_id` instead of re-sending the whole object, and a saved recipe's cook's notes print automatically.
+For a shopping list: `lento_search` (kind `printer`) → `get_printer_status` → `save_list` / `print_list`. A to-do, packing list or chores the user keeps and ticks goes to `save_doc` instead (template `todo`/`packing`/`chore`, `##` headings for sections); `save_list` is for shopping lists. Saving first (`save_recipe`/`save_list`) is worth doing whenever the user might want the recipe/list again — `print_recipe`/`print_list` can then be called with `recipe_id`/`list_id` instead of re-sending the whole object, and a saved recipe's cook's notes print automatically.

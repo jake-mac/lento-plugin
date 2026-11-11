@@ -248,8 +248,8 @@ heading; it is body text that happens to be heavy, and it prints at body size. T
 in the first Lesson 01: "WHERE THIS COMES FROM" was `bold: true` with no level, so it printed the
 same size as the claims beneath it.
 
-**Don't add `bold` to a heading.** `headingWeight` is `400` on purpose — headings here read by
-**size**, not weight — and a `bold: true` run forces 700, overriding it (`measure.ts:203`).
+**Don't add `bold` to a heading.** `headingWeight` matches the body weight (`500`, Medium) on
+purpose — headings here read by **size**, not weight — and a `bold: true` run forces 700, overriding it (`measure.ts:203`).
 
 **Only H1–H3 are real steps on 80mm at 203 dpi.** With the kernel defaults (`baseTextMm: 3.1`,
 `headingScale: [1.7, 1.4, 1.2, 1.05, 1.0, 0.9]`):

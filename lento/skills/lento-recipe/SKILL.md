@@ -34,11 +34,15 @@ description: Use when someone asks the Lento to save, recall, scale, or print a 
 
 Valid `unit` values: `tsp`, `tbsp`, `floz`, `cup`, `pint`, `quart`, `gallon`, `ml`, `l` (volume); `oz`, `lb`, `g`, `kg` (mass); `whole`, `clove`, `stick`, `can`, `box`, `bunch`, `pkg`, `slice` (count); `pinch`, `dash` (informal). Omit `quantity`/`unit` entirely for a to-taste ingredient like salt.
 
+The validator is exact about both fields, so translate a pasted recipe before saving it: `quantity` is a number (`0.5`, never the string `"1/2"`), and `unit` is the singular, lowercase spelling from the list above (`cup`, not `cups` or `Cup`). A plain count like "2 large eggs" has no unit: `{ "item": "large eggs", "quantity": 2 }`. A range ("1/8-1/4 cup") has no form; pick one amount and put the range in `note`.
+
 ## 2. The marking rule — stated narrowly
 
 Step text can reference an ingredient's amount with `{{Ingredient|1/2 stick}}` so that amount scales when the recipe is scaled or converted to a target serving count. **But mark an amount ONLY when its ingredient is used in more than one step.** If an ingredient appears in exactly one step, leave the amount as plain prose — it already has one number on the card (the ingredient list) and needs no markup.
 
 **Most recipes need zero markup.** Don't reach for `{{...}}` by default; it exists for the specific case of a split ingredient.
+
+**Marking is still your job when you author a recipe.** A recipe you save is editable on the Lento website, where the user can click an unmarked amount in a step and pick its ingredient to mark it (the web editor never marks anything by itself). That is a way for a person to fix a recipe, not a reason to leave a split unmarked: mark every split amount when you write it, and fix any `unmarked-split` warning `check-recipe.mjs` reports before you save. Opening or editing the recipe on the web never rewrites the parts the user didn't touch.
 
 Worked example — mac and cheese, where butter is used twice (once to sauté, once stirred in at the end):
 

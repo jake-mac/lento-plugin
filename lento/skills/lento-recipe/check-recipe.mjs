@@ -375,6 +375,33 @@ function mentionsWord(haystack, needle) {
   }
 }
 
+/**
+ * Where the text an amount describes ends: the next punctuation mark, number,
+ * or "and"/"or"/"then". "1 1/2 cups of batter makes 4 waffles" describes
+ * batter, and "2 cups flour and the sugar" describes flour, not sugar.
+ */
+const AMOUNT_TAIL_END_RE = /[.,;:!?()]|\d|\b(?:and|or|then)\b/u;
+
+/**
+ * True when an amount belongs to `needle`: the name must START inside the
+ * amount's own phrase (`tail`, the text right after the amount). It may run
+ * past the cut, so "1 tsp salt and pepper" still matches "salt and pepper".
+ * Before BUG-055 any amount in a step belonged to any ingredient the step
+ * named, so a batter yield was read as a chocolate chip amount.
+ */
+function amountDescribes(tail, needle) {
+  const cut = AMOUNT_TAIL_END_RE.exec(tail)?.index ?? tail.length;
+  let from = 0;
+  for (;;) {
+    const idx = tail.indexOf(needle, from);
+    if (idx === -1 || idx > cut) return false; // a name may begin AT the cut ("7-up")
+    const before = idx > 0 ? tail[idx - 1] : undefined;
+    const after = idx + needle.length < tail.length ? tail[idx + needle.length] : undefined;
+    if (!isWordChar(before) && !isWordChar(after)) return true;
+    from = idx + 1;
+  }
+}
+
 /** Every start offset at which `phrase` occurs in `haystack`. */
 function occurrences(haystack, phrase) {
   const out = [];
@@ -465,12 +492,13 @@ function lintRecipe(recipe) {
       // number, and `Number("1/2")` is NaN - which compares false against every
       // ingredient quantity, silently suppressing the lint.
       const proseQty = parseAmount(m[1])?.quantity;
+      const tail = prose.slice(m.index + m[0].length).toLowerCase();
       for (let gi = 0; gi < recipe.ingredients.length; gi++) {
         const g = recipe.ingredients[gi];
         if (g.unit !== unit) continue;
         const needle = g.item.trim().toLowerCase();
         if (!needle) continue; // blank/whitespace-only name - not matchable, never "mentioned"
-        if (!mentionsWord(lower, needle)) continue;
+        if (!amountDescribes(tail, needle)) continue;
         const usedIn = mentions.get(usageKey(g.item));
         if (usedIn && usedIn.size > 1) {
           pushOnce({

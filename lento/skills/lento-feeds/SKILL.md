@@ -101,9 +101,20 @@ When the user says "set it up so it prints", put the choice into step 2's one qu
   You can build it here with `create_edition` (or add the feeds to an existing one with
   `update_edition`) once the user confirms its name, printer and schedule.
 - **Live:** every post prints as it arrives. Warn about volume for wires and national feeds.
+  If they want live but only some of it ("just the election coverage", "not the sports"), set a
+  print filter after subscribing: `update_subscription` with `print_filter`
+  `{ action: "only" | "skip", author?, keyword?, tags? }`. `keyword` matches the headline and byline,
+  not the article text. `tags` matches the article's own tags (the feed's labels, e.g. `["cartoons"]`
+  for "only the cartoons from The New Yorker") when it has any of them. Many feeds don't tag their
+  articles: check the channel's `recent_tags` in `lento_search` (kind `channel`) first, use tags it
+  actually shows, and read any `warning` the call returns. The filter only thins live prints;
+  editions still see every post (an edition's `refine.tags` narrows it the same way).
 
 If the answer approves the list but doesn't pick live ("sounds good"), subscribe with live delivery
 off. Then point them to editions, as in step 4.
+
+A post worth keeping can be saved to the user's Library as an editable Note with `save_post`
+(`post_id` from `lento_search` kind `post`). It's a copy, so it outlives the feed.
 
 ## Step 4: report what will actually print
 

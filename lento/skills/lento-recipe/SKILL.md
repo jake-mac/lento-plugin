@@ -1,6 +1,6 @@
 ---
 name: lento-recipe
-description: Use when someone asks the Lento to save, recall, scale, or print a recipe or a shopping list — anything routed to print_recipe, print_list, save_recipe, update_recipe, delete_recipe, save_list, update_list, delete_list, add_cook_note, delete_cook_note, or a lento_search / lento_get with kind recipe or list.
+description: Use when someone asks the Lento to save, recall, scale, or print a recipe or a shopping list (to-do, packing and chores lists belong to lento-printables) — anything routed to print_recipe, print_list, save_recipe, update_recipe, delete_recipe, save_list, update_list, delete_list, add_cook_note, delete_cook_note, or a lento_search / lento_get with kind recipe or list.
 ---
 
 # Recipes and lists for the Lento

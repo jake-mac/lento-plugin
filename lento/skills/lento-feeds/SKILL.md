@@ -132,6 +132,10 @@ the next scheduled poll, usually within 15 minutes, and that this first batch is
 it can be read and printed by hand but doesn't print on its own, even with live delivery on. Only
 posts published after it print automatically.
 
+To print something **now** rather than on a schedule: `print_post` prints one post (find its id with
+`lento_search` kind `post`, filtered by `channel_id`), and `print_edition_now` prints one of the user's
+editions immediately without changing its schedule (find it with `lento_search` kind `edition`).
+
 ## Permissions: making the tools ask, or not
 
 The host enforces approval, not Claude. Tell the user where to set it:

@@ -31,8 +31,9 @@ A `PrintDoc` is `{ version: 1, page: {...}, content: <block> }`. You compose **b
 `page` carries the envelope, not just width/dpi. Optional fields the validator accepts:
 
 - `finish` — `'cut' | 'feed' | 'none'` (how the slip ends).
-- `theme` — a named typography preset string (e.g. `'classic'` for the serif "newspaper" look). Unknown names fall back to the default theme.
+- `theme` — `"classic"` prints in the serif look (Source Serif 4, a little more line spacing, bold headings), as this print's text; `format` still wins over it. **Any other theme is ignored**: the typography comes from the print settings (account defaults, the template, or the `format` argument). Raw `page.padding` is ignored too: margins are named steps the resolver picks. Prefer `format` for the look, and don't set `padding`.
 - `branding` — `{ enabled?: boolean }`. Branding is on by default; set `{ enabled: false }` to drop the footer logomark.
+- `title` — a short title (a string, at most 200 characters). On a print split into clipboard pages it is the running head on page 2 onward; it never prints on a one-page print. Optional.
 
 ## Global formatting (`format`) — the one broad lever
 
@@ -55,7 +56,7 @@ Both `print_markdown` **and** `print_document` accept an optional top-level **`f
   "format": { "font": "serif", "textSizeMm": 3.4 } }
 ```
 
-For `print_document`, a `format` **overrides** the document's `page.theme` if both are set (an explicit per-call format wins). Rule of thumb: **set the whole-print look with `format`; reach into per-block controls only where one block needs to differ.**
+For `print_document`, `format` is the this-print text layer and is the way to set the look (`page.theme` counts only as `"classic"`, under `format`). Rule of thumb: **set the whole-print look with `format`; reach into per-block controls only where one block needs to differ.**
 
 ## Sizing — the rules that trip people up
 

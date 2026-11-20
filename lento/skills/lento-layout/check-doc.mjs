@@ -185,6 +185,7 @@ else if (doc.page.branding !== undefined && !isObj(doc.page.branding)) reason = 
 else if (isObj(doc.page.branding) && doc.page.branding.enabled !== undefined && typeof doc.page.branding.enabled !== "boolean") reason = "document.page.branding.enabled must be a boolean";
 else if (doc.page.theme !== undefined && typeof doc.page.theme !== "string") reason = "document.page.theme must be a string";
 else if (doc.page.orientation !== undefined && doc.page.orientation !== "portrait" && doc.page.orientation !== "landscape") reason = 'document.page.orientation must be "portrait" or "landscape"';
+else if (doc.page.title !== undefined && (typeof doc.page.title !== "string" || doc.page.title.length > 200)) reason = "document.page.title must be a string of at most 200 characters";
 else if (doc.content === undefined) reason = "document.content is required";
 else reason = checkBlock(doc.content, "content", 0, { n: 0 });
 

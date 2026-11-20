@@ -1,9 +1,9 @@
 ---
 name: lento-recipe
-description: Use when someone asks the Lento to save, recall, scale, or print a recipe or a shopping list (to-do, packing and chores lists belong to lento-printables) — anything routed to print_recipe, print_list, save_recipe, update_recipe, delete_recipe, save_list, update_list, delete_list, add_cook_note, delete_cook_note, or a lento_search / lento_get with kind recipe or list.
+description: Use when someone asks the Lento to save, recall, scale, edit, or print a recipe, or to add a cook's note to one — anything routed to print_recipe, save_recipe, update_recipe, delete_recipe, add_cook_note, delete_cook_note, or a lento_search / lento_get with kind recipe. Shopping lists, including one made from a recipe, belong to lento-shopping.
 ---
 
-# Recipes and lists for the Lento
+# Recipes for the Lento
 
 ## 1. The `Recipe` shape
 
@@ -79,18 +79,9 @@ When an ingredient is split with a *vague* or *unstructured* portion — "a few 
 
 **A derived split — two `{{marks}}` on the same ingredient across steps — needs no `reserve` at all.** The marking itself is the structure; `reserve` is only for a portion that is never marked in step text (e.g. garnish reserved off-card, or a vague hand-wave the author never quantified per-step). Don't add both for the same split.
 
-## 6. The `List` shape
+## 6. Shopping lists live in `lento-shopping`
 
-```
-{
-  title: string,
-  subtype?: "shopping" | "packing" | "chore" | "todo",
-  items: [{ text: string, quantity?: number, unit?: string, note?: string, checked?: boolean, section?: string, from?: string[] }],
-  notes?: string[],
-}
-```
-
-`items` is **flat** — there is no grouping structure to build yourself. Set `section` on each item to one of the eleven grocery-section values (`produce`, `meat_seafood`, `dairy_eggs`, `bakery`, `deli`, `frozen`, `pantry`, `spices`, `beverages`, `household`, `other`) and `print_list` groups and orders them into store-walk order automatically. **Checkboxes are drawn for you** — don't put `[ ]`/`☐` in the item text; `checked` is a real field.
+A shopping list is the separate `List` type, and the **`lento-shopping`** skill covers it, including turning a recipe into one. What matters here is the recipe side of that hand-off: set `section` on an ingredient (one of `produce`, `meat_seafood`, `dairy_eggs`, `bakery`, `deli`, `frozen`, `pantry`, `spices`, `beverages`, `household`, `other`) so it lands in the right part of the store when it becomes a list item.
 
 ## 7. Cook's notes vs `Recipe.notes[]` — a naming hazard
 
@@ -122,4 +113,4 @@ get_printer_status      # confirm it's reachable before printing
 save_recipe / print_recipe   # (or print_recipe with recipe_id to reprint a saved one)
 ```
 
-For a shopping list: `lento_search` (kind `printer`) → `get_printer_status` → `save_list` / `print_list`. A to-do, packing list or chores the user keeps and ticks goes to `save_doc` instead (template `todo`/`packing`/`chore`, `##` headings for sections); `save_list` is for shopping lists. Saving first (`save_recipe`/`save_list`) is worth doing whenever the user might want the recipe/list again — `print_recipe`/`print_list` can then be called with `recipe_id`/`list_id` instead of re-sending the whole object, and a saved recipe's cook's notes print automatically.
+Saving first (`save_recipe`) is worth doing whenever the user might want the recipe again — `print_recipe` can then be called with `recipe_id` instead of re-sending the whole object, and a saved recipe's cook's notes print automatically. For a shopping list, see `lento-shopping`.

@@ -1,6 +1,6 @@
 ---
 name: lento-calendar
-description: Use when someone asks the Lento to print, make, or generate a calendar, month, week, day, year planner, wall planner, or agenda on their thermal printer — anything routed to the print_calendar tool.
+description: Use when someone asks the Lento to print, make, or generate a calendar, month, week, day, year planner, wall planner, or agenda on their thermal printer — anything routed to the print_calendar tool. Planning a week of dinners (a meal plan with recipe cards and a shopping list) belongs to lento-meals.
 ---
 
 # Printing calendars for the Lento (`print_calendar`)

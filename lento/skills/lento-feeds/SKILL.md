@@ -47,6 +47,8 @@ doesn't know (every US town), leave `place` out. Put the region in `topics`, and
 outlets yourself in `candidate_urls`:
 `{"topics": ["North America"], "candidate_urls": [...]}`.
 
+If the user gives no place, topics or candidate URLs, find_feeds uses their saved home location from Settings; ask for a place only if results are empty.
+
 Topics are OR'd and matched as whole words, so a broad one like "politics" pulls in feeds from
 every region. Terms under 3 characters, such as "US", are ignored.
 
@@ -109,6 +111,11 @@ When the user says "set it up so it prints", put the choice into step 2's one qu
   articles: check the channel's `recent_tags` in `lento_search` (kind `channel`) first, use tags it
   actually shows, and read any `warning` the call returns. The filter only thins live prints;
   editions still see every post (an edition's `refine.tags` narrows it the same way).
+
+For a comic feed, a strip prints **sideways** by default (turned to run down the slip; the reader
+turns the paper). If the user would rather have the panels stacked one under another, set
+`update_subscription` with `comic_layout: "vertical"` (`null` goes back to the channel's default).
+It covers that feed's live prints, single prints and editions.
 
 If the answer approves the list but doesn't pick live ("sounds good"), subscribe with live delivery
 off. Then point them to editions, as in step 4.

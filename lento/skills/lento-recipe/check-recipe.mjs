@@ -51,6 +51,76 @@ function normalizeUnit(s) {
   return null;
 }
 
+/** Abbreviations never take an -s. */
+const PLURAL_INVARIANT = new Set(["oz", "lb", "g", "kg", "ml", "l", "tsp", "tbsp", "floz"]);
+
+const EPS = 0.02;
+const FRACTIONS = [
+  [1 / 8, "1/8"], [1 / 4, "1/4"], [1 / 3, "1/3"],
+  [1 / 2, "1/2"], [2 / 3, "2/3"], [3 / 4, "3/4"],
+];
+
+/** Snap to a kitchen fraction, or null when the value isn't cleanly expressible. */
+function snap(n) {
+  const whole = Math.floor(n + 1e-9);
+  const rem = n - whole;
+  if (rem < EPS) return { whole, frac: null };
+  if (1 - rem < EPS) return { whole: whole + 1, frac: null };
+  for (const [v, label] of FRACTIONS) {
+    if (Math.abs(rem - v) < EPS) return { whole, frac: label };
+  }
+  return null;
+}
+
+/** Promote up the ladder only while the result still snaps cleanly. */
+const PROMOTIONS = {
+  tsp: { to: "tbsp", per: 3 },
+  tbsp: { to: "cup", per: 16 },
+  oz: { to: "lb", per: 16 },
+  g: { to: "kg", per: 1000 },
+};
+
+function promote(value, unit) {
+  let v = value;
+  let u = unit;
+  for (;;) {
+    const p = PROMOTIONS[u];
+    if (!p) break;
+    const next = v / p.per;
+    const s = snap(next);
+    if (!s || s.whole < 1) break;
+    v = next;
+    u = p.to;
+  }
+  return { value: v, unit: u };
+}
+
+function pluralize(u, n) {
+  if (PLURAL_INVARIANT.has(u)) return u;
+  if (n <= 1 + EPS) return u;
+  return PLURAL_ES.has(u) ? `${u}es` : `${u}s`;
+}
+
+function formatQuantity(n, unit) {
+  let value = n;
+  let u = unit;
+  if (u) {
+    const p = promote(value, u);
+    value = p.value;
+    u = p.unit;
+  }
+  const s = snap(value);
+  const num = s
+    ? s.whole === 0
+      ? (s.frac ?? "0")
+      : s.frac
+        ? `${s.whole} ${s.frac}`
+        : String(s.whole)
+    : String(Math.round(value * 100) / 100);
+  if (!u || u === "whole") return num;
+  return `${num} ${pluralize(u, value)}`;
+}
+
 const AMOUNT_RE = /^\s*(?:(\d+)\s+)?(?:(\d+)\s*\/\s*(\d+)|(\d+(?:\.\d+)?))\s*([a-zA-Z]+)?\s*$/;
 
 function parseAmount(s) {
@@ -456,6 +526,96 @@ function mentionsByStep(recipe) {
   return out;
 }
 
+/**
+ * Words that tell the cook an ingredient can be skipped. A step that uses an
+ * optional ingredient without one reads as required.
+ */
+const OPTIONAL_PHRASES = [
+  "if using", "optional", "if you like", "if desired", "if you want", "if you have",
+];
+
+/** `q` of `from` in `to`, when both measure the same thing, else null. */
+function convert(q, from, to) {
+  if (from === to) return q;
+  if (from in VOLUME_ML && to in VOLUME_ML) return (q * VOLUME_ML[from]) / VOLUME_ML[to];
+  if (from in MASS_G && to in MASS_G) return (q * MASS_G[from]) / MASS_G[to];
+  return null;
+}
+
+/** The per-ingredient advice: over-used, unit-mismatch, optional-used. */
+function ingredientWarnings(recipe, mentions, marked, pushOnce) {
+  const counts = new Map();
+  for (const g of recipe.ingredients) counts.set(usageKey(g.item), (counts.get(usageKey(g.item)) ?? 0) + 1);
+  recipe.ingredients.forEach((g, gi) => {
+    const key = usageKey(g.item);
+    if (!key || counts.get(key) !== 1) return;
+
+    if (g.quantity !== undefined && g.unit !== undefined) {
+      const listed = g.unit;
+      let total = 0;
+      let comparable = true;
+      let fromSteps = false;
+      recipe.steps.forEach((step, i) => {
+        for (const seg of parseStepSegments(step)) {
+          if (seg.type !== "amount" || usageKey(seg.ref) !== key) continue;
+          const unit = seg.unit ?? listed;
+          const c = convert(seg.quantity, unit, listed);
+          if (c === null) {
+            comparable = false;
+            pushOnce({
+              code: "unit-mismatch",
+              stepIndex: i,
+              item: g.item,
+              message: `Step ${i + 1} measures "${g.item}" in ${unit}, but the ingredient list uses ${listed}, so the amounts can't be checked against each other.`,
+            }, gi);
+          } else {
+            total += c;
+            fromSteps = true;
+          }
+        }
+      });
+      let fromReserve = false;
+      if (g.reserve?.quantity !== undefined) {
+        const unit = g.reserve.unit ?? listed;
+        const c = convert(g.reserve.quantity, unit, listed);
+        if (c === null) {
+          comparable = false;
+          pushOnce({
+            code: "unit-mismatch",
+            item: g.item,
+            message: `The set-aside amount of "${g.item}" is in ${unit}, but the ingredient list uses ${listed}, so it can't be checked against the total.`,
+          }, gi);
+        } else {
+          total += c;
+          fromReserve = true;
+        }
+      }
+      if (comparable && (fromSteps || fromReserve) && total > g.quantity * (1 + 1e-3)) {
+        const who = fromSteps && fromReserve ? "The steps and the set-aside amount use" : fromSteps ? "The steps use" : "The set-aside amount uses";
+        pushOnce({
+          code: "over-used",
+          item: g.item,
+          message: `${who} ${formatQuantity(total, listed)} of "${g.item}", more than the ${formatQuantity(g.quantity, listed)} listed.`,
+        }, gi);
+      }
+    }
+
+    if (g.optional) {
+      const steps = new Set([...(mentions.get(key) ?? []), ...(marked.get(key) ?? [])]);
+      for (const i of [...steps].sort((x, y) => x - y)) {
+        const lower = recipe.steps[i].toLowerCase();
+        if (OPTIONAL_PHRASES.some((p) => lower.includes(p))) continue;
+        pushOnce({
+          code: "optional-used",
+          stepIndex: i,
+          item: g.item,
+          message: `Step ${i + 1} uses "${g.item}", which is optional. Say "if using" so the cook knows they can skip it.`,
+        }, gi);
+      }
+    }
+  });
+}
+
 function lintRecipe(recipe) {
   const warnings = [];
   const mentions = mentionsByStep(recipe);
@@ -512,7 +672,7 @@ function lintRecipe(recipe) {
             code: "restated-amount",
             stepIndex: i,
             item: g.item,
-            message: `Step ${i + 1} restates the full amount of "${g.item}". Prefer "add the ${g.item.toLowerCase()}" so there is only one number on the card.`,
+            message: `Step ${i + 1} gives the amount of "${g.item}" as plain text, so it won't scale with the recipe. Mark it as {{${g.item}|${m[1]} ${unit}}}.`,
           }, gi);
         }
       }
@@ -548,6 +708,7 @@ function lintRecipe(recipe) {
     }
   });
 
+  ingredientWarnings(recipe, mentions, marked, pushOnce);
   return warnings;
 }
 

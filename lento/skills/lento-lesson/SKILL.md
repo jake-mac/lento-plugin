@@ -1,6 +1,6 @@
 ---
 name: lento-lesson
-description: Use when someone asks Lento for a lesson, a daily lesson, or to teach them about the Lento app/architecture/technology — generate one bite-size, fact-checked lesson from the Codex and print it via print_document.
+description: Use when someone asks Lento for a lesson, a daily lesson, or to teach them about the Lento app itself (its architecture, technology, how it works) — generate one bite-size, fact-checked lesson from the Codex and print it via print_document. Not for a course on any other subject, such as cooking or a language (lento-tracks).
 ---
 
 # Making a Lento lesson

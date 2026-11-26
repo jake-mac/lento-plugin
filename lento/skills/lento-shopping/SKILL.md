@@ -1,6 +1,6 @@
 ---
 name: lento-shopping
-description: Use when someone asks the Lento to make, save, edit, print, or delete a shopping list for any store (groceries, Costco, a pharmacy, a hardware store), including turning a recipe into a shopping list or printing a list with product photos — anything routed to save_list, update_list, delete_list, print_list, or a lento_search / lento_get with kind list. To-do, packing and chores lists belong to lento-printables; the recipe itself belongs to lento-recipe.
+description: Use when someone asks the Lento to make, save, edit, print, or delete a shopping list for any store (groceries, Costco, a pharmacy, a hardware store), including turning a recipe into a shopping list or printing a list with product photos — anything routed to save_list, update_list, delete_list, print_list, or a lento_search / lento_get with kind list. To-do, packing and chores lists belong to lento-printables; the recipe itself belongs to lento-recipe; planning a week of dinners, with one list built from all of them, belongs to lento-meals.
 ---
 
 # Shopping lists for the Lento
@@ -32,6 +32,7 @@ A shopping list is the structured `List` type. It isn't a Markdown checklist: it
 - A snack goes in `pantry`, a toiletry or medicine in `household`. Name the real aisle in the item's `note` ("snack aisle, next to the other fruit snacks").
 - **A non-grocery store** (hardware, pharmacy, office supplies) has only `household` and `other` to work with, so most of its items land in one or two groups. That's expected: put items in `household` or `other` and use `note` for the department ("paint aisle", "behind the pharmacy counter"). Don't invent section names; they're rejected. Real non-grocery sections would need an app change.
 - The section order is a walk through a grocery store; the user can't reorder it.
+- **Pick a section from Lento's own table first.** [`ingredient-sections.md`](ingredient-sections.md), beside this skill, lists the usual section for about 200 common ingredients, the same table the website's details sheet suggests from and that a meal plan's list uses. Read it when you're choosing sections, so an item lands where the website would put it (onion → `produce`, cream cheese → `dairy_eggs`). For an item it doesn't list, choose the closest section yourself.
 
 ## 3. Filling in store details
 
@@ -39,7 +40,9 @@ When the user asks you to fill in brands or pack sizes for a store ("what Costco
 
 ## 4. From a recipe
 
-A recipe's ingredients can carry a `section` already (see `lento-recipe` § 1). To shop for a saved recipe, read it with `lento_get` (kind `recipe`) and turn each ingredient into an item: the ingredient's `item` becomes the item's `text`, `quantity`, `unit` and `section` carry over as they are, `brand` (and any `note` worth taking to the store) goes into the item's `note`, and `from` is `["<recipe title>"]`. Leave out `optional` ingredients unless the user wants them, and the `reserve` portion, which is part of an amount already listed. When two recipes need the same ingredient, make one item with both titles in `from` and the combined amount if the units match. Skip items the user says they already have.
+A recipe's ingredients can carry a `section` already (see `lento-recipe` § 1). To shop for a saved recipe, read it with `lento_get` (kind `recipe`) and turn each ingredient into an item: the ingredient's `item` becomes the item's `text`, `quantity`, `unit` and `section` carry over as they are (an ingredient with no `section` takes its usual one from `ingredient-sections.md`, § 2), `brand` (and any `note` worth taking to the store) goes into the item's `note`, and `from` is `["<recipe title>"]`. Leave out `optional` ingredients unless the user wants them, and the `reserve` portion, which is part of an amount already listed. When two recipes need the same ingredient, make one item with both titles in `from` and the combined amount if the units match. Skip items the user says they already have.
+
+**A week of dinners belongs to `lento-meals`**: approving a meal plan builds its one shopping list from every night's recipe for you. A change to that list afterwards ("add paper towels") is an ordinary edit here (§ 5), using the `list_id` the approve returned.
 
 ## 5. Saving, editing, deleting
 

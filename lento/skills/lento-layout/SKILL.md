@@ -15,16 +15,19 @@ A `PrintDoc` is `{ version: 1, page: {...}, content: <block> }`. You compose **b
 
 ## Blocks
 
-- `stack` — vertical: `{ type:'stack', children:[...], gap?, align? }`
+- `stack` — vertical: `{ type:'stack', children:[...], gap?, align?, padding?, frame?:'outline', inverted? }`. `frame:'outline'` boxes it with a rounded hairline; `inverted:true` prints it solid black with its contents knocked out white (a header band); `padding` (mm, 0–20) insets the contents. A boxed stack never splits across pages, so keep boxes short.
 - `row` — side-by-side columns: `{ type:'row', children:[...], gap?, align? }`
-- `text` — `{ type:'text', runs:[{ text, bold?, italic?, code?, strike? }], level?:1-6, align? }` — **text is always a `runs` array, never a bare string**
+- `text` — `{ type:'text', runs:[{ text, bold?, italic?, code?, strike? }], level?:1-6, align?, small? }` — **text is always a `runs` array, never a bare string**. `small:true` is fine print, a step below body size. A no-break space (U+00A0) never wraps.
+- `avatar` — `{ type:'avatar', initials, size?:{ mm } }`: a round monogram (up to 2 letters, default 5.5 mm); white on black inside an `inverted` stack.
 - `table` — `{ type:'table', columns:string[], rows:string[][], align?:('left'|'right')[] }`
 - `grid` — `{ type:'grid', cols, rows, cells:[{ text?, number? }], border?:'light'|'heavy'|'none' }` (`'none'` = a borderless letter grid, no cell boxes)
 - `chart` — `{ type:'chart', chartType:'bar', categories:string[], series:[{ name?, values:number[] }] }`
 - `flow` — a flowchart (linear chain of labeled boxes + arrows): `{ type:'flow', nodes:[{ id, label }], edges:[{ from, to }], direction?:'LR'|'TD' }`. `from`/`to` reference node `id`s. Caps: 40 nodes, 60 edges. v1 is a straight chain (no branches/swimlanes).
 - `qr` — a scannable QR code: `{ type:'qr', data, ecc?:'L'|'M'|'Q'|'H', quietZone?, moduleMm?, caption?, align? }`. `data` (required) is the **finished payload string** — a URL, or a `WIFI:T:WPA;S:…;P:…;;` / `BEGIN:VCARD…END:VCARD` string you format yourself (the block is content-agnostic; it has no WiFi/contact typing). `ecc` defaults `M` (use `Q` for long/scan-critical codes). `quietZone` is the white-margin modules (int 0–16, default 4). `moduleMm` forces an exact module size; otherwise it prints ~35mm. `caption` is a centered line below; `align` defaults **left** so it composes mid-stack. For a *standalone* typed QR (WiFi/contact input, auto-cut), use the `print_qr` tool + the **lento-qr** skill instead.
 - `maze` — a maze grid (walls from `openRight`/`openDown` passage matrices + `entrance`/`exit`). Normally you don't hand-author this — use the dedicated `print_maze` tool (and the `lento-maze` skill), which builds it for you. It's listed here only because `validatePrintDoc` accepts it as a block. (Word searches likewise have their own `print_word_search` tool + `lento-wordsearch` skill rather than being hand-built here.)
-- `rule` — `{ type:'rule', style?:'solid'|'dashed' }` · `image` — `{ type:'image', src, reflow? }` (src must be an uploaded-image URL — use the `upload_image` tool, passing a local `path` or `data_base64`, to mint one); `reflow:false` prints it exactly as given, with no automatic comic-panel split or wide-image rotation · `spacer` · `cut` — `{ type:'cut' }` a cut marker between top-level `stack` children
+- `publisher` — `{ type:'publisher', name, src? }`: the publishing outlet's mark (or its name) at footer size. Host-produced (editions put one atop each article); you won't normally author it. Older stored docs call it `credit`, which is still accepted.
+- `checkbox` — `{ type:'checkbox', label?, checked? }`: a tick box sized to body text, for an ordered task. `label` (1 to 3 characters, the step number) prints inside the box; `checked:true` prints the filled box with a white check instead. Put it first in a `row` with the item's text, sized `{ mm: 5 }` so a list's boxes line up. (A Markdown `1. [ ] Step` list prints these on its own.)
+- `rule` — `{ type:'rule', style?:'solid'|'dashed' }` (a rule that lands on a page break isn't printed there; the page's own head or folio rule separates the pages) · `image` — `{ type:'image', src, reflow?, caption?, credit? }` (src must be an uploaded-image URL — use the `upload_image` tool, passing a local `path` or `data_base64`, to mint one); `reflow:false` prints it exactly as given, with no automatic comic-panel split or wide-image rotation; `caption` prints a description under the picture (italic) and `credit` an attribution under that (smaller, right-aligned, printed as given, so write "Photo: Ana Ruiz" if you want the label). In Markdown the same image is `![description](src "credit")` · `spacer` · `cut` — `{ type:'cut' }` a cut marker between top-level `stack` children
 
 ## Page options
 
@@ -33,6 +36,7 @@ A `PrintDoc` is `{ version: 1, page: {...}, content: <block> }`. You compose **b
 - `finish` — `'cut' | 'feed' | 'none'` (how the slip ends).
 - `theme` — `"classic"` prints in the serif look (Source Serif 4, a little more line spacing, bold headings), as this print's text; `format` still wins over it. **Any other theme is ignored**: the typography comes from the print settings (account defaults, the template, or the `format` argument). Raw `page.padding` is ignored too: margins are named steps the resolver picks. Prefer `format` for the look, and don't set `padding`.
 - `branding` — `{ enabled?: boolean }`. Branding is on by default; set `{ enabled: false }` to drop the footer logomark.
+- `publisher` — `{ name, outlet? }`: the outlet that published the article, printed in the footer beside the Lento mark. Host-produced (feed posts carry it from ingest); don't set it yourself. Older docs call it `page.credit`, which is still accepted.
 - `title` — a short title (a string, at most 200 characters). On a print split into clipboard pages it is the running head on page 2 onward; it never prints on a one-page print. Optional.
 
 ## Global formatting (`format`) — the one broad lever
@@ -128,6 +132,12 @@ names the token. Fix it (smaller text via a higher `level`, a space or line brea
 token) and reprint. `check-doc.mjs` can't catch this, because it validates structure and has no font
 metrics. An absent `warnings` key means nothing could be measured (a queued print whose cloud check failed
 or timed out), which is not the same as a clean print.
+
+**Read `delivery_notice` too, and tell the user.** When the printer didn't confirm it got the whole
+job, or reported a problem, the result carries `delivery_notice` ("Sent, but the printer didn't
+confirm it all arrived." or "Printer reported: out of paper"). The print may have come out cut short,
+so ask the user to check the paper before reprinting; never reprint on your own. No
+`delivery_notice` means the printer confirmed it, or nothing could be checked.
 
 **`pending: true` means it is still printing. Never reprint it.** A long print (an article, an edition)
 can outlast the tool call. Instead of an error you then get

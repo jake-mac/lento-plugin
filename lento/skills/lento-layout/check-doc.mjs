@@ -86,6 +86,11 @@ function checkBlock(b, p, depth, ctr) {
       if (b.type === "row" && b.crossAlign !== undefined && !CROSS_ALIGNS.has(b.crossAlign)) {
         return `${p}.crossAlign must be one of top,center,bottom`;
       }
+      if (b.type === "stack") {
+        if (b.padding !== undefined && (typeof b.padding !== "number" || !Number.isFinite(b.padding) || b.padding < 0 || b.padding > 20)) return `${p}.padding must be a number of mm from 0 to 20`;
+        if (b.frame !== undefined && b.frame !== "outline") return `${p}.frame must be "outline"`;
+        if (b.inverted !== undefined && typeof b.inverted !== "boolean") return `${p}.inverted must be a boolean`;
+      }
       for (let i = 0; i < b.children.length; i++) { const e = checkBlock(b.children[i], `${p}.children[${i}]`, depth + 1, ctr); if (e) return e; }
       return null;
     }
@@ -93,6 +98,11 @@ function checkBlock(b, p, depth, ctr) {
       if (!Array.isArray(b.runs)) return `${p}.runs must be an array of {text,...} runs — a bare "text" string is not valid`;
       for (let i = 0; i < b.runs.length; i++) { if (!isObj(b.runs[i])) return `${p}.runs[${i}] must be an object`; const e = checkStr(b.runs[i].text, `${p}.runs[${i}].text`); if (e) return e; const em = checkEmoji(b.runs[i].emoji, `${p}.runs[${i}].emoji`); if (em) return em; }
       const ae = checkAlign(b.align, p); if (ae) return ae;
+      if (b.small !== undefined && typeof b.small !== "boolean") return `${p}.small must be a boolean`;
+      return null;
+    }
+    case "avatar": {
+      if (typeof b.initials !== "string" || [...b.initials].length > 2) return `${p}.initials must be a string of at most 2 characters`;
       return null;
     }
     case "grid": {
@@ -129,10 +139,27 @@ function checkBlock(b, p, depth, ctr) {
     }
     case "image":
       if (b.reflow !== undefined && typeof b.reflow !== "boolean") return `${p}.reflow must be a boolean`;
+      if (b.forceStrip !== undefined && typeof b.forceStrip !== "boolean") return `${p}.forceStrip must be a boolean`;
+      if (b.comicLayout !== undefined && b.comicLayout !== "sideways" && b.comicLayout !== "vertical") return `${p}.comicLayout must be "sideways" or "vertical"`;
+      for (const key of ["caption", "credit"]) {
+        if (b[key] === undefined) continue;
+        const e = checkStr(b[key], `${p}.${key}`);
+        if (e) return e;
+      }
       return checkStr(b.src, `${p}.src`);
     case "rule": return (b.style !== undefined && b.style !== "solid" && b.style !== "dashed") ? `${p}.style must be "solid" or "dashed"` : null;
     case "spacer": return null;
-    case "cut": return null;
+    case "checkbox": {
+      if (b.label !== undefined && (typeof b.label !== "string" || b.label.length === 0 || b.label.length > 3)) return `${p}.label must be a string of 1 to 3 characters`;
+      if (b.checked !== undefined && typeof b.checked !== "boolean") return `${p}.checked must be a boolean`;
+      return null;
+    }
+    case "cut": return (b.title !== undefined && (typeof b.title !== "string" || b.title.length > 200)) ? `${p}.title must be a string of at most 200 characters` : null;
+    case "publisher": {
+      if (typeof b.name !== "string" || b.name.length === 0 || b.name.length > 80) return `${p}.name must be a non-empty string of at most 80 characters`;
+      if (b.src !== undefined) return checkStr(b.src, `${p}.src`);
+      return null;
+    }
     case "flow": {
       if (!Array.isArray(b.nodes) || b.nodes.length === 0) return `${p}.nodes must be a non-empty array`;
       if (b.nodes.length > FLOW_CAPS.maxNodes) return `${p}.nodes exceed ${FLOW_CAPS.maxNodes}`;
@@ -153,6 +180,7 @@ function checkBlock(b, p, depth, ctr) {
       if (b.align !== undefined && !ALIGNS.has(b.align)) return `${p}.align is invalid`;
       if (b.format !== undefined && !QR_FORMATS.has(b.format)) return `${p}.format must be one of qr,micro,rmqr`;
       if (b.logo !== undefined && typeof b.logo !== "boolean") return `${p}.logo must be a boolean`;
+      if (b.mark !== undefined) return `${p}.mark is reserved for Lento's own builders and can't be set in a document`;
       return null;
     }
     case "maze": {
@@ -167,14 +195,31 @@ function checkBlock(b, p, depth, ctr) {
       const cse = checkSize(b.cellSize, p); if (cse) return cse;
       return null;
     }
-    default: return `${p} has unknown block type ${JSON.stringify(b.type)} (valid: stack, row, grid, text, image, rule, spacer, cut, chart, table, flow, qr, maze)`;
+    default: return `${p} has unknown block type ${JSON.stringify(b.type)} (valid: stack, row, grid, text, image, rule, spacer, cut, chart, table, flow, qr, maze, publisher, checkbox)`;
   }
 }
 
 const src = process.argv[2] ? readFileSync(process.argv[2], "utf8") : readFileSync(0, "utf8");
 const jt = src.replace(/^[\s\S]*?```json\s*/i, "").replace(/```[\s\S]*$/, "").trim() || src;
 const parsed = JSON.parse(jt);
-const doc = parsed.document ?? parsed;
+// Old field names (kernel legacy-names.ts): `page.credit` and a `credit` block
+// are read as `page.publisher` and a `publisher` block, as the kernel does.
+function upgradeLegacyNames(d) {
+  if (!isObj(d)) return d;
+  const blk = (b) => {
+    if (!isObj(b)) return b;
+    const o = b.type === "credit" ? { ...b, type: "publisher" } : { ...b };
+    if (Array.isArray(b.children)) o.children = b.children.map(blk);
+    return o;
+  };
+  let page = d.page;
+  if (isObj(page) && "credit" in page) {
+    const { credit, ...rest } = page;
+    page = "publisher" in rest || credit === undefined ? rest : { ...rest, publisher: credit };
+  }
+  return { ...d, page, content: blk(d.content) };
+}
+const doc = upgradeLegacyNames(parsed.document ?? parsed);
 
 let reason = null;
 if (!isObj(doc)) reason = "document must be an object";
@@ -183,6 +228,9 @@ else if (!isObj(doc.page)) reason = "document.page must be an object";
 else if (doc.page.finish !== undefined && !["cut", "feed", "none"].includes(doc.page.finish)) reason = 'document.page.finish must be "cut", "feed", or "none"';
 else if (doc.page.branding !== undefined && !isObj(doc.page.branding)) reason = "document.page.branding must be an object";
 else if (isObj(doc.page.branding) && doc.page.branding.enabled !== undefined && typeof doc.page.branding.enabled !== "boolean") reason = "document.page.branding.enabled must be a boolean";
+else if (doc.page.publisher !== undefined && !isObj(doc.page.publisher)) reason = "document.page.publisher must be an object";
+else if (isObj(doc.page.publisher) && (typeof doc.page.publisher.name !== "string" || doc.page.publisher.name.length === 0 || doc.page.publisher.name.length > 80)) reason = "document.page.publisher.name must be a non-empty string of at most 80 characters";
+else if (isObj(doc.page.publisher) && doc.page.publisher.outlet !== undefined && (typeof doc.page.publisher.outlet !== "string" || doc.page.publisher.outlet.length > 253)) reason = "document.page.publisher.outlet must be a string of at most 253 characters";
 else if (doc.page.theme !== undefined && typeof doc.page.theme !== "string") reason = "document.page.theme must be a string";
 else if (doc.page.orientation !== undefined && doc.page.orientation !== "portrait" && doc.page.orientation !== "landscape") reason = 'document.page.orientation must be "portrait" or "landscape"';
 else if (doc.page.title !== undefined && (typeof doc.page.title !== "string" || doc.page.title.length > 200)) reason = "document.page.title must be a string of at most 200 characters";

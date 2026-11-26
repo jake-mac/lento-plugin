@@ -3,7 +3,7 @@
 > **Generated — do not edit here.** The source of truth is `plugin/lento/` in the private
 > Lento monorepo; this repo is overwritten by that repo's `publish-plugin` workflow.
 
-Published from monorepo commit `122980196a25e31bc3cde5432125e09de40edf1b` (plugin version `0.1.20`).
+Published from monorepo commit `c163c1590747336e2d5c60452219146fe95491bf` (plugin version `0.1.21`).
 
 ## Install (Claude Code / Desktop / Cursor — macOS)
 

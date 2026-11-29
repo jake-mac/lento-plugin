@@ -133,4 +133,4 @@ get_printer_status      # confirm it's reachable before printing
 save_recipe / print_recipe   # (or print_recipe with recipe_id to reprint a saved one)
 ```
 
-Saving first (`save_recipe`) is worth doing whenever the user might want the recipe again — `print_recipe` can then be called with `recipe_id` instead of re-sending the whole object, and a saved recipe's cook's notes print automatically. For a shopping list, see `lento-shopping`.
+Saving first (`save_recipe`) is worth doing whenever the user might want the recipe again — `print_recipe` can then be called with `recipe_id` instead of re-sending the whole object, and a saved recipe's cook's notes print automatically. To print a saved recipe later on its own (the card for Sunday's dinner, Sunday at 4), use `schedule_doc` `add` with its id, a printer and the user's timezone, once the user has agreed to the time. For a shopping list, see `lento-shopping`.

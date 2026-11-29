@@ -5,6 +5,9 @@ description: Use when someone asks Lento for a lesson, a daily lesson, or to tea
 
 # Making a Lento lesson
 
+**House style.** Text you write for a print (titles, items, steps, notes, descriptions) follows the `lento-typesetting` skill: sentence case, numerals for quantities, times as "7:30 a.m.", and the tone for this kind of print. Run its `check-style.mjs` on your draft before printing.
+
+
 ## The core principle
 
 A lesson is only good if **every fact on it is true of the app right now** and it **fits the thermal

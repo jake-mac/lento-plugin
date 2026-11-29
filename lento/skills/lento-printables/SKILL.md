@@ -7,6 +7,9 @@ description: Use when someone asks the Lento to print, save, reprint, tick off, 
 
 Two printables people reach for constantly: a **checklist** (to-do, packing list, chores) and a **meeting agenda**. This skill also covers a checklist's whole life once it's saved in the Library: printing it again, ticking it off, editing, renaming and deleting it. It is know-how, not a new tool — it prints through `print_markdown`, `print_document` and `print_doc`, and leans on the `lento-layout` skill for the PrintDoc rules. Shopping lists belong to **`lento-shopping`** and recipes to **`lento-recipe`**; a day or week schedule belongs to **`lento-calendar`**.
 
+**House style.** Text you write for a print (titles, items, steps, notes, descriptions) follows the `lento-typesetting` skill: sentence case, numerals for quantities, times as "7:30 a.m.", and the tone for this kind of print. Run its `check-style.mjs` on your draft before printing.
+
+
 ## When to use this (which surface)
 
 Pick the simplest surface that does the job:
@@ -73,7 +76,7 @@ Why not `update_list`/`delete_list`: those are the shopping-list tools. `update_
 
 **Escalate to `print_document`** only when the list has **sections plus a right-hand column** (quantities, sizes) or side-by-side columns.
 
-**Draw the box as a pictograph, not a literal `☐`.** A literal `☐` (and other symbol glyphs — arrows, box-drawing) depends on a fallback symbol font that isn't present on every install, so it can print **blank**. Instead give the run an `emoji` pictograph — `{ "emoji": { "shortcode": "checkbox" } }` (or `"checkbox_checked"`) — which is a bundled image that renders on every install (it's exactly what `print_markdown`'s `- [ ]` compiles to). Put the box in its own run, then the label in the next run, and use the fill/fit idiom for the right column:
+**Draw the box as a `checkbox` block in a row, not a literal `☐` or an inline run.** A literal `☐` (and other symbol glyphs — arrows, box-drawing) depends on a fallback symbol font that isn't present on every install, so it can print **blank**. The `checkbox` block (`{ "type": "checkbox" }`, `"checked": true` for a ticked one) is drawn by the printer and sized to the text. Make each item a `row`: the box first with `"size": "fit"`, then the label, then any right-hand column. The box hangs in its own column, so a label that wraps starts its second line under the text, not under the box. This is exactly what `print_markdown`'s `- [ ]` compiles to:
 
 ```json
 {
@@ -85,21 +88,25 @@ Why not `update_list`/`delete_list`: those are the shopping-list tools. `update_
     "children": [
       { "type": "text", "level": 1, "runs": [{ "text": "Camping Checklist" }] },
       { "type": "text", "level": 3, "runs": [{ "text": "Shelter" }] },
-      { "type": "row", "children": [
-        { "type": "text", "size": "fill", "runs": [{ "text": "", "emoji": { "shortcode": "checkbox" } }, { "text": " Tent" }] },
+      { "type": "row", "gap": { "em": 0.3 }, "children": [
+        { "type": "checkbox", "size": "fit" },
+        { "type": "text", "size": "fill", "runs": [{ "text": "Tent" }] },
         { "type": "text", "size": "fit", "runs": [{ "text": "x1" }] }
       ]},
-      { "type": "row", "children": [
-        { "type": "text", "size": "fill", "runs": [{ "text": "", "emoji": { "shortcode": "checkbox" } }, { "text": " Sleeping bag" }] },
+      { "type": "row", "gap": { "em": 0.3 }, "children": [
+        { "type": "checkbox", "size": "fit" },
+        { "type": "text", "size": "fill", "runs": [{ "text": "Sleeping bag" }] },
         { "type": "text", "size": "fit", "runs": [{ "text": "x2" }] }
       ]},
       { "type": "text", "level": 3, "runs": [{ "text": "Kitchen" }] },
-      { "type": "row", "children": [
-        { "type": "text", "size": "fill", "runs": [{ "text": "", "emoji": { "shortcode": "checkbox" } }, { "text": " Camp stove" }] },
+      { "type": "row", "gap": { "em": 0.3 }, "children": [
+        { "type": "checkbox", "size": "fit" },
+        { "type": "text", "size": "fill", "runs": [{ "text": "Camp stove" }] },
         { "type": "text", "size": "fit", "runs": [{ "text": "x1" }] }
       ]},
-      { "type": "row", "children": [
-        { "type": "text", "size": "fill", "runs": [{ "text": "", "emoji": { "shortcode": "checkbox" } }, { "text": " Water filter" }] },
+      { "type": "row", "gap": { "em": 0.3 }, "children": [
+        { "type": "checkbox", "size": "fit" },
+        { "type": "text", "size": "fill", "runs": [{ "text": "Water filter" }] },
         { "type": "text", "size": "fit", "runs": [{ "text": "x1" }] }
       ]}
     ]
@@ -117,7 +124,7 @@ Why not `update_list`/`delete_list`: those are the shopping-list tools. `update_
 3. An attendees `text` line.
 4. A `rule`, then an `Agenda` heading (`level:3`).
 5. One `row` per item: `"N. item"` on the left (`size:"fill"`), the time allotment on the right (`size:"fit"`).
-6. A `rule`, then an `Action items` heading with checkbox lines — each a `checkbox` pictograph run then the label (see the checklist template; a literal `☐` can print blank), left unchecked to fill in by hand.
+6. A `rule`, then an `Action items` heading with checkbox lines — each a `row` of a `checkbox` block and the label (see the checklist template; a literal `☐` can print blank), left unchecked to fill in by hand.
 
 **Example:**
 
@@ -151,8 +158,8 @@ Why not `update_list`/`delete_list`: those are the shopping-list tools. `update_
       ]},
       { "type": "rule" },
       { "type": "text", "level": 3, "runs": [{ "text": "Action items" }] },
-      { "type": "text", "runs": [{ "text": "", "emoji": { "shortcode": "checkbox" } }, { "text": " Ada: finalize the API spec" }] },
-      { "type": "text", "runs": [{ "text": "", "emoji": { "shortcode": "checkbox" } }, { "text": " Grace: split story 4 into tasks" }] }
+      { "type": "row", "gap": { "em": 0.3 }, "children": [{ "type": "checkbox", "size": "fit" }, { "type": "text", "runs": [{ "text": "Ada: finalize the API spec" }] }] },
+      { "type": "row", "gap": { "em": 0.3 }, "children": [{ "type": "checkbox", "size": "fit" }, { "type": "text", "runs": [{ "text": "Grace: split story 4 into tasks" }] }] }
     ]
   }
 }
@@ -174,7 +181,7 @@ Exit 1 = fix it first. A `print_markdown` job needs no checker (it's plain Markd
 |---|---|
 | Hand-building a PrintDoc for a flat checklist | Use `print_markdown` with `- [ ]` lines; the printer draws the boxes. |
 | Right-aligning a quantity with `align:"right"` | Give the left sibling `size:"fill"`, the right one `size:"fit"` (see `lento-layout`). |
-| Using a literal `☐` / arrow / box-drawing char in a `print_document` run | Symbol glyphs can print blank on installs without the fallback font. Use an `emoji` pictograph run (`{emoji:{shortcode:"checkbox"}}`), or `print_markdown` `- [ ]` which compiles to the same pictograph. |
+| Using a literal `☐` / arrow / box-drawing char in a `print_document` run | Symbol glyphs can print blank on installs without the fallback font. Use a `checkbox` block in a `row` beside the label, or `print_markdown` `- [ ]`, which compiles to the same. |
 | Re-sending a reusable checklist to `print_markdown` every time | Save it once with `save_doc` (template `todo`/`packing`/`chore`), then `print_doc` (with `fresh: true` for a blank copy). |
 | Editing a saved checklist with `update_list` | Use `update_doc` with the new `body` and the `updated_at` from `lento_get` (kind `doc`). |
 | Ticking a task by rewriting the whole body | Use `toggle_task` with the `index` and `text` from `lento_get` (kind `doc`) `tasks`; it refuses if the task moved instead of ticking the wrong one. |

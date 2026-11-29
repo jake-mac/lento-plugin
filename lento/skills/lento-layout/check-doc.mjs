@@ -86,10 +86,28 @@ function checkBlock(b, p, depth, ctr) {
       if (b.type === "row" && b.crossAlign !== undefined && !CROSS_ALIGNS.has(b.crossAlign)) {
         return `${p}.crossAlign must be one of top,center,bottom`;
       }
+      if (isObj(b.gap)) {
+        const v = b.gap.em;
+        if (Object.keys(b.gap).length !== 1 || typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 4) {
+          return `${p}.gap must be a number of mm or { em } from 0 to 4`;
+        }
+      }
       if (b.type === "stack") {
+        if (b.fitSheet !== undefined && typeof b.fitSheet !== "boolean") return `${p}.fitSheet must be a boolean`;
         if (b.padding !== undefined && (typeof b.padding !== "number" || !Number.isFinite(b.padding) || b.padding < 0 || b.padding > 20)) return `${p}.padding must be a number of mm from 0 to 20`;
         if (b.frame !== undefined && b.frame !== "outline") return `${p}.frame must be "outline"`;
         if (b.inverted !== undefined && typeof b.inverted !== "boolean") return `${p}.inverted must be a boolean`;
+        if (b.gallery !== undefined) {
+          if (!isObj(b.gallery)) return `${p}.gallery must be an object`;
+          if (b.frame !== undefined || b.inverted !== undefined || b.padding !== undefined || b.borderLeft !== undefined || b.align !== undefined) {
+            return `${p}.gallery can't be combined with frame, inverted, padding, borderLeft or align`;
+          }
+          for (const key of ["caption", "credit"]) {
+            if (b.gallery[key] === undefined) continue;
+            const e = checkStr(b.gallery[key], `${p}.gallery.${key}`);
+            if (e) return e;
+          }
+        }
       }
       for (let i = 0; i < b.children.length; i++) { const e = checkBlock(b.children[i], `${p}.children[${i}]`, depth + 1, ctr); if (e) return e; }
       return null;
@@ -99,6 +117,7 @@ function checkBlock(b, p, depth, ctr) {
       for (let i = 0; i < b.runs.length; i++) { if (!isObj(b.runs[i])) return `${p}.runs[${i}] must be an object`; const e = checkStr(b.runs[i].text, `${p}.runs[${i}].text`); if (e) return e; const em = checkEmoji(b.runs[i].emoji, `${p}.runs[${i}].emoji`); if (em) return em; }
       const ae = checkAlign(b.align, p); if (ae) return ae;
       if (b.small !== undefined && typeof b.small !== "boolean") return `${p}.small must be a boolean`;
+      if (b.display !== undefined && typeof b.display !== "boolean") return `${p}.display must be a boolean`;
       return null;
     }
     case "avatar": {
@@ -155,6 +174,39 @@ function checkBlock(b, p, depth, ctr) {
       return null;
     }
     case "cut": return (b.title !== undefined && (typeof b.title !== "string" || b.title.length > 200)) ? `${p}.title must be a string of at most 200 characters` : null;
+    case "field": {
+      const KINDS = ["line", "lines", "choice", "date", "initials"];
+      const cs = (v, max, q, req) => v === undefined ? (req ? `${q} is required` : null) : typeof v !== "string" ? `${q} must be a string` : (req && v.trim() === "") ? `${q} must not be empty` : v.length > max ? `${q} must be at most ${max} characters` : null;
+      if (!KINDS.includes(b.kind)) return `${p}.kind must be one of ${KINDS.join(", ")}`;
+      const bareLine = b.kind === "line" && b.label === "";
+      const e = (bareLine ? null : cs(b.label, 500, `${p}.label`, true)) ?? cs(b.value, 2000, `${p}.value`, false); if (e) return e;
+      if (b.rows !== undefined) { if (b.kind !== "lines") return `${p}.rows is only for a "lines" field`; if (!Number.isInteger(b.rows) || b.rows < 1 || b.rows > 12) return `${p}.rows must be an integer from 1 to 12`; }
+      if (b.order !== undefined) { if (b.kind !== "date") return `${p}.order is only for a "date" field`; if (!["mdy", "dmy", "ymd"].includes(b.order)) return `${p}.order must be one of mdy, dmy, ymd`; }
+      if (b.kind === "choice") {
+        if (b.value !== undefined) return `${p}.value isn't used by a "choice" field; tick options with selected`;
+        if (!Array.isArray(b.options) || b.options.length < 1 || b.options.length > 12) return `${p}.options must be an array of 1 to 12 strings`;
+        for (let i = 0; i < b.options.length; i++) { const oe = cs(b.options[i], 120, `${p}.options[${i}]`, true); if (oe) return oe; }
+        if (b.selected !== undefined) { if (!Array.isArray(b.selected)) return `${p}.selected must be an array of option texts`; for (let i = 0; i < b.selected.length; i++) if (!b.options.includes(b.selected[i])) return `${p}.selected[${i}] is not one of the options`; }
+      } else {
+        if (b.options !== undefined) return `${p}.options is only for a "choice" field`;
+        if (b.selected !== undefined) return `${p}.selected is only for a "choice" field`;
+      }
+      return null;
+    }
+    case "signature": {
+      const cs = (v, max, q, req) => v === undefined ? (req ? `${q} is required` : null) : typeof v !== "string" ? `${q} must be a string` : (req && v.trim() === "") ? `${q} must not be empty` : v.length > max ? `${q} must be at most ${max} characters` : null;
+      const st = cs(b.statement, 1000, `${p}.statement`, false); if (st) return st;
+      if (!Array.isArray(b.lines) || b.lines.length < 1 || b.lines.length > 4) return `${p}.lines must be an array of 1 to 4 signers`;
+      for (let i = 0; i < b.lines.length; i++) {
+        const l = b.lines[i], q = `${p}.lines[${i}]`;
+        if (!isObj(l)) return `${q} must be an object`;
+        const e = cs(l.role, 80, `${q}.role`, true) ?? cs(l.name, 120, `${q}.name`, false) ?? cs(l.relationship, 80, `${q}.relationship`, false); if (e) return e;
+        if (l.askRelationship !== undefined && typeof l.askRelationship !== "boolean") return `${q}.askRelationship must be a boolean`;
+        if (l.date !== undefined && typeof l.date !== "boolean") return `${q}.date must be a boolean`;
+        if (l.boxHeight !== undefined && (typeof l.boxHeight !== "number" || !Number.isFinite(l.boxHeight) || l.boxHeight < 8 || l.boxHeight > 40)) return `${q}.boxHeight must be a number of mm between 8 and 40`;
+      }
+      return null;
+    }
     case "publisher": {
       if (typeof b.name !== "string" || b.name.length === 0 || b.name.length > 80) return `${p}.name must be a non-empty string of at most 80 characters`;
       if (b.src !== undefined) return checkStr(b.src, `${p}.src`);
@@ -195,7 +247,7 @@ function checkBlock(b, p, depth, ctr) {
       const cse = checkSize(b.cellSize, p); if (cse) return cse;
       return null;
     }
-    default: return `${p} has unknown block type ${JSON.stringify(b.type)} (valid: stack, row, grid, text, image, rule, spacer, cut, chart, table, flow, qr, maze, publisher, checkbox)`;
+    default: return `${p} has unknown block type ${JSON.stringify(b.type)} (valid: stack, row, grid, text, image, rule, spacer, cut, chart, table, flow, qr, maze, publisher, checkbox, avatar, signature, field)`;
   }
 }
 
@@ -234,6 +286,7 @@ else if (isObj(doc.page.publisher) && doc.page.publisher.outlet !== undefined &&
 else if (doc.page.theme !== undefined && typeof doc.page.theme !== "string") reason = "document.page.theme must be a string";
 else if (doc.page.orientation !== undefined && doc.page.orientation !== "portrait" && doc.page.orientation !== "landscape") reason = 'document.page.orientation must be "portrait" or "landscape"';
 else if (doc.page.title !== undefined && (typeof doc.page.title !== "string" || doc.page.title.length > 200)) reason = "document.page.title must be a string of at most 200 characters";
+else if (doc.page.description !== undefined && (typeof doc.page.description !== "string" || doc.page.description.length > 1000)) reason = "document.page.description must be a string of at most 1000 characters";
 else if (doc.content === undefined) reason = "document.content is required";
 else reason = checkBlock(doc.content, "content", 0, { n: 0 });
 

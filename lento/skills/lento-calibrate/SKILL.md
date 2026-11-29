@@ -19,6 +19,14 @@ Page length and clip clearance turn pages on; bottom margin is optional but with
 
 **All three are measured from the top crease, not from the first printed line.** The blank paper above a print's first line varies (a FEED press, paper left hanging out), so the sheet has a full-width line at its top with "Fold back along this line" above it. Folded back along that line, the crease is the top edge and the ruler's 0. Lento works out the normal blank strip itself.
 
+## Start by asking: do you clip your prints?
+
+Clip clearance is how much paper the clip hides. Not everyone clips.
+
+- **No clip.** Confirm ("No clip means pages start at the first line, with no blank paper at the top. Right?"). Then call `update_printer` with `clip_clearance_mm: 0`. No photo and no ruler needed. Pages still break at the saved page length, so if page length isn't set, ask for that one number (or the calibration sheet) as well.
+- **Clips, but no ruler handy.** Offer the presets the printer page's Paper section shows: Small 20 mm, Medium 30 mm, Large 40 mm, counted from the top crease. Say what you'll save, and call `update_printer` with that number after they agree. Suggest the calibration sheet if the first lines still sit under the clip.
+- **Clips and wants it exact.** Use the steps below.
+
 ## Steps
 
 1. **Find the printer.** `lento_search` kind `printer`, then `lento_get` kind `printer` for the one they mean: it shows any paper values already saved.
@@ -34,11 +42,11 @@ Page length and clip clearance turn pages on; bottom margin is optional but with
 - **Clip clearance:** the lowest point of the clip's hardware where it lies on the paper (the jaw or its rubber ends, whichever reaches lower). Round up, and add a millimetre if the edge is hard to see.
 - **Page length:** the board's bottom edge, not the paper's. If the board is rounded at the corners, use the straight middle. Round down.
 - **Bottom margin:** the fold-up scale counts **up** from the bottom fold line (0 at the line, 10, 20 … upward). The folded paper's cut edge lands on it. Round up. Typical is 5-30 mm. If the tail wasn't folded, ask for that one photo again.
-- **Sanity check:** page length 50-1000, clip clearance 0-100, bottom margin 0-100, and page length comfortably more than clip clearance plus 30. Anything outside that is a misread.
+- **Sanity check:** page length 50-1000, clip clearance 0-100 (**0 is valid**: it means no clip), bottom margin 0-100, and page length comfortably more than clip clearance plus 30. Anything outside that is a misread.
 
 ## Fixing pages after a test print
 
 - **Sheet runs off the board by X mm:** lower `page_length_mm` by X (or remeasure the bottom margin; it changes if Bottom pad on the printer page changes).
-- **First lines under the clip:** raise `clip_clearance_mm` by the overlap.
+- **First lines under the clip:** raise `clip_clearance_mm` by the overlap (or move up a preset).
 - **Lots of space left at the bottom:** raise `page_length_mm` a little, but never past the board end reading.
 - **Still one long strip:** pages need both page length and clip clearance, and the print has to be set to Pages (the account default, or the print's own setting).

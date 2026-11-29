@@ -7,6 +7,9 @@ description: Use when someone asks the Lento to make, save, edit, print, or dele
 
 A shopping list is the structured `List` type. It isn't a Markdown checklist: its items are flat, each carries a store section, and the printer groups them into the order you'd walk the store. It works for any store, food or not. To-do, packing and chores lists go to **`lento-printables`** (`save_doc` with `##` headings), never `save_list`.
 
+**House style.** Text you write for a print (titles, items, steps, notes, descriptions) follows the `lento-typesetting` skill: sentence case, numerals for quantities, times as "7:30 a.m.", and the tone for this kind of print. Run its `check-style.mjs` on your draft before printing.
+
+
 ## 1. The `List` shape
 
 ```
@@ -61,15 +64,20 @@ A `List` item has no image field, so photos can't be saved on the list. When the
 
 ```json
 { "type": "stack", "gap": 1.5, "children": [
-  { "type": "text", "runs": [{ "text": "", "emoji": { "shortcode": "checkbox" } }, { "text": " Mayo", "bold": true }] },
-  { "type": "text", "runs": [{ "text": "Hellmann's 2-pack or a large jar", "italic": true }] },
+  { "type": "row", "gap": { "em": 0.3 }, "children": [
+    { "type": "checkbox", "size": "fit" },
+    { "type": "stack", "children": [
+      { "type": "text", "runs": [{ "text": "Mayo", "bold": true }] },
+      { "type": "text", "runs": [{ "text": "Hellmann's 2-pack or a large jar", "italic": true }] }
+    ]}
+  ]},
   { "type": "stack", "align": "center", "children": [
     { "type": "image", "src": "<upload_image url>", "size": { "mm": 42 } }
   ]}
 ]}
 ```
 
-- Draw the checkbox as the `checkbox` pictograph run, not a literal `☐`. The symbol font that `☐` needs isn't installed everywhere, and where it's missing the box prints blank (see `lento-printables`). The pictograph run still needs `"text": ""`; without it the validator rejects the doc.
+- Draw the checkbox as a `checkbox` block in a `row` beside the item, not a literal `☐`. The symbol font that `☐` needs isn't installed everywhere, and where it's missing the box prints blank (see `lento-printables`). In its own column, the box keeps the name and details lined up under each other.
 - When an item names two choices ("Aquaphor or Vaseline"), put the two photos side by side, each in a `stack` of `size: { fill: 50 }`.
 - Every item the user didn't pick, and any picked item you couldn't find a photo for, is just its two text lines. Tell the user which picked items have no photo.
 - Keep the section headings and order the list already has, and separate items with a dashed `rule` so each one reads as one unit.

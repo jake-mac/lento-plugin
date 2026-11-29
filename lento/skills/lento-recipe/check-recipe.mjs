@@ -212,6 +212,48 @@ function optStr(v, path, max = RECIPE_CAPS.maxFieldLen) {
   return null;
 }
 
+// --- ported from packages/thermal-core/src/layout/photo-doc.ts (validatePhotoFrame) ---
+// A recipe's hero photo is a photo doc's frame. Keep this in step with the
+// kernel's frame check; the recipe parity test has fixtures for it.
+const MAX_SRC_LEN = 2048;
+const TURNS = [0, 90, 180, 270];
+const fraction = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1;
+
+function srcError(v, path) {
+  if (typeof v !== "string" || v.length === 0) return `${path} must be a non-empty string`;
+  if (v.length > MAX_SRC_LEN) return `${path} exceeds the ${MAX_SRC_LEN}-char cap`;
+  if (!/^https?:\/\//i.test(v)) return `${path} must be an uploaded image URL (http or https)`;
+  return null;
+}
+
+function validatePhotoFrame(raw, path) {
+  if (!isObj(raw)) return { ok: false, reason: `${path} must be an object` };
+  const bad = srcError(raw.src, `${path}.src`);
+  if (bad) return { ok: false, reason: bad };
+  const frame = { src: raw.src };
+  if (raw.crop !== undefined) {
+    const c = raw.crop;
+    if (!isObj(c) || ![c.x, c.y, c.w, c.h].every(fraction)) {
+      return { ok: false, reason: `${path}.crop must be { x, y, w, h }, each a fraction from 0 to 1` };
+    }
+    const crop = { x: c.x, y: c.y, w: c.w, h: c.h };
+    if (crop.w <= 0 || crop.h <= 0 || crop.x + crop.w > 1 + 1e-9 || crop.y + crop.h > 1 + 1e-9) {
+      return { ok: false, reason: `${path}.crop must be a non-empty area inside the photo` };
+    }
+    frame.crop = crop;
+  }
+  if (raw.turn !== undefined) {
+    if (!TURNS.includes(raw.turn)) return { ok: false, reason: `${path}.turn must be 0, 90, 180 or 270` };
+    frame.turn = raw.turn;
+  }
+  if (raw.printSrc !== undefined) {
+    const e = srcError(raw.printSrc, `${path}.printSrc`);
+    if (e) return { ok: false, reason: e };
+    frame.printSrc = raw.printSrc;
+  }
+  return { ok: true, value: frame };
+}
+
 function validateReserve(raw, path, parentQty, parentUnit) {
   if (!isObj(raw)) return `${path} must be an object`;
   if (typeof raw.label !== "string" || raw.label.length === 0) return `${path}.label must be a non-empty string`;
@@ -340,6 +382,13 @@ function validateRecipe(raw) {
     }
   }
 
+  let photo;
+  if (raw.photo !== undefined) {
+    const r = validatePhotoFrame(raw.photo, "recipe.photo");
+    if (!r.ok) return { ok: false, reason: r.reason };
+    photo = r.value;
+  }
+
   // --- marking checks: references resolve, and marked usage fits the ingredient ---
   const byKey = new Map();
   for (const g of ingredients) {
@@ -386,6 +435,7 @@ function validateRecipe(raw) {
       ingredients,
       steps,
       ...(notes !== undefined ? { notes } : {}),
+      ...(photo !== undefined ? { photo } : {}),
     },
   };
 }

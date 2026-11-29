@@ -9,6 +9,9 @@ A meal plan is a Library doc (template `meal_plan`) holding a week of dinners. A
 
 The whole flow is: **draft → show the user → edit until they're happy → approve → print.**
 
+**House style.** Text you write for a print (titles, items, steps, notes, descriptions) follows the `lento-typesetting` skill: sentence case, numerals for quantities, times as "7:30 a.m.", and the tone for this kind of print. Run its `check-style.mjs` on your draft before printing.
+
+
 ## 1. The `meal_plan` shape
 
 ```

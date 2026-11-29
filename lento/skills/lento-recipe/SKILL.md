@@ -5,6 +5,9 @@ description: Use when someone asks the Lento to save, recall, scale, edit, or pr
 
 # Recipes for the Lento
 
+**House style.** Text you write for a print (titles, items, steps, notes, descriptions) follows the `lento-typesetting` skill: sentence case, numerals for quantities, times as "7:30 a.m.", and the tone for this kind of print. Run its `check-style.mjs` on your draft before printing.
+
+
 ## 1. The `Recipe` shape
 
 ```
@@ -27,8 +30,11 @@ description: Use when someone asks the Lento to save, recall, scale, edit, or pr
   }],
   steps: string[],
   notes?: string[],
+  photo?: { src: string, crop?: object, turn?: number, printSrc?: string },
 }
 ```
+
+**`photo` is an optional hero photo, printed small under the title.** Its `src` must be an uploaded image URL from `upload_image` (any other URL is refused at print time), and add one only when the user gives you a picture for it. Crop and turn are done in the web editor, which sets `crop`, `turn` and `printSrc`; when you `update_recipe`, copy `photo` exactly as `lento_get` returned it unless the user asked to change the photo.
 
 **`steps` are auto-numbered by the printer. Never write "1. Preheat the oven" yourself** — pass the plain step text and the card prints each step's number inside its own tick box. A hand-numbered step becomes double-numbered on paper. Every ingredient gets a tick box too, and the card capitalizes the first letter of each ingredient, group and step, but write them in sentence case anyway ("Unbaked pie crust", "Whisk the eggs") so the saved recipe reads right on the website.
 

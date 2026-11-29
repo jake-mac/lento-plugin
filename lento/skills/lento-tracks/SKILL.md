@@ -23,6 +23,9 @@ Everything goes through these tools, named exactly as the server registers them:
 
 `enrollment_id` is always `my_enrollment.id` from `lento_search` or `lento_get` (kind `track`).
 
+**House style.** Text you write for a print (titles, items, steps, notes, descriptions) follows the `lento-typesetting` skill: sentence case, numerals for quantities, times as "7:30 a.m.", and the tone for this kind of print. Run its `check-style.mjs` on your draft before printing.
+
+
 ## 1. "Teach me X": look for an official track first
 
 Call `lento_search {kind: "track", filter: {visibility: "official"}}` with **no `filter.topic`**, then pick by title and summary. `filter.topic` is an exact match on one normalized tag. An official knife-skills track tagged `cooking` doesn't match `filter: {topic: "knife skills"}`, so a narrow filter can miss the track you're looking for. `topic` and `visibility` go inside `filter`; passed as top-level arguments they're refused. If the catalogue is large, pass `limit` (up to 100). Search the user's own tracks too (`filter: {visibility: "private"}`) to see whether they already have one.
